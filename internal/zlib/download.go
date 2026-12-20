@@ -121,7 +121,11 @@ func (c *Client) download(ctx context.Context, downloadURL, destDir string, prog
 // renames it over destPath only after the body has been read in full. On any
 // error the temporary file is removed and destPath is left untouched.
 func saveDownload(resp *http.Response, destPath string, progressFn func(written, total int64)) (int64, error) {
-	tmp, err := os.CreateTemp(filepath.Dir(destPath), ".zlib-*.part")
+	// The pattern must not start with a dot. When destDir is synced by iCloud
+	// Drive, the sync agent records a dot-prefixed file as hidden; if it does so
+	// before the rename, the finished book inherits the hidden flag and no
+	// longer shows up in Finder. A briefly visible partial file is the price.
+	tmp, err := os.CreateTemp(filepath.Dir(destPath), "zlib-*.part")
 	if err != nil {
 		return 0, err
 	}

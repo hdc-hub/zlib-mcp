@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -185,6 +186,38 @@ func TestDownloadReplacesExistingFileOnSuccess(t *testing.T) {
 	}
 	if string(body) != "book body" {
 		t.Errorf("body = %q, want %q", body, "book body")
+	}
+	assertOnlyFiles(t, dir, "book.epub")
+}
+
+// While a download is in flight its temporary file sits in the destination
+// directory. The name must not be dot-prefixed: iCloud Drive treats such a
+// file as hidden and hands that flag on to the finished file.
+func TestDownloadTemporaryFileIsNotDotPrefixed(t *testing.T) {
+	server, _ := downloadServer(t, 0, 0)
+	dir := t.TempDir()
+
+	var seen []string
+	_, err := loggedInClient().Download(server.URL+"/dl", dir, func(written, total int64) {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Errorf("ReadDir() error = %v", err)
+			return
+		}
+		for _, e := range entries {
+			seen = append(seen, e.Name())
+		}
+	})
+	if err != nil {
+		t.Fatalf("Download() error = %v", err)
+	}
+	if len(seen) == 0 {
+		t.Fatal("temporary file was never seen in the destination directory")
+	}
+	for _, name := range seen {
+		if strings.HasPrefix(name, ".") {
+			t.Errorf("temporary file %q is dot-prefixed", name)
+		}
 	}
 	assertOnlyFiles(t, dir, "book.epub")
 }
