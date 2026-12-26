@@ -1,2 +1,5 @@
 .DS_Store
 *.part
+
+# 构建产物（make 生成，不入库）
+bin/

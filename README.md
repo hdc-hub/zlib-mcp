@@ -1,15 +1,15 @@
 # zlib-lite · 本地图书搜索下载 MCP 服务
 
 一个自包含的 Go 小程序，给支持 MCP 的 AI 客户端加上「搜书 → 挑版本 → 下载归档」能力。
-**复制整个文件夹到另一台电脑就能用**：不需要服务器、不需要数据库、不需要 git，也不往任何外部服务上传你的数据。
+**源码跨平台、零外部服务依赖**：不需要服务器、不需要数据库，也不往任何外部服务上传你的数据。仓库只含源码，第一次使用需本机编译一次。
 
-## 先确认一件事：二进制不能通用
+## 第一步：从源码构建
 
-`bin/zlib-lite` 是 **macOS Apple Silicon（arm64）** 的预编译版，换一台不同架构的电脑就跑不起来。按你的机器选：
+仓库**不提交预编译二进制**（`bin/` 已加入 `.gitignore`），因为不同架构不能通用。按你的机器执行一次 `make`：
 
-| 你的电脑 | 要做什么 | 用哪个文件 |
+| 你的电脑 | 命令 | 产物 |
 | --- | --- | --- |
-| Apple Silicon Mac（M 系列） | 什么都不用做 | `bin/zlib-lite` |
+| Apple Silicon Mac（M 系列） | `make` | `bin/zlib-lite` |
 | Intel Mac | `make darwin-amd64` | `bin/zlib-lite-darwin-amd64` |
 | Linux x86_64 | `make linux-amd64` | `bin/zlib-lite-linux-amd64` |
 | Windows x86_64 | `make windows-amd64`，或见下方 | `bin/zlib-lite.exe` |
@@ -20,11 +20,11 @@
 go build -ldflags="-s -w" -o bin/zlib-lite.exe ./cmd/zlib-lite
 ```
 
-本目录**不带 Go 工具链**，也带不了别人平台的二进制——但 Go 源码是跨平台的，编译一次即可，功能完全一致。
+本目录**不带 Go 工具链**，也不带预编译二进制——但 Go 源码是跨平台的，编译一次即可，功能完全一致。
 
 ## 三步上手
 
-**1. 拿到可执行文件** — 按上表。先跑一下 `./bin/zlib-lite version`，能打印版本就说明这个二进制适合你的机器。
+**1. 构建并拿到可执行文件** — 按上表执行 `make`。先跑一下 `./bin/zlib-lite version`，能打印版本就说明这个二进制适合你的机器。
 
 也可以执行 `make install` 把它装到 `~/.local/bin/zlib-lite`（用 `INSTALL_DIR=/别的/目录` 覆盖）。装好后 MCP 配置指向安装路径，**之后删除或移动源码目录都不影响运行**。
 
@@ -138,7 +138,7 @@ zlib-mcp/
 ├── cmd/zlib-lite/       命令入口（login / mcp / version）
 ├── internal/lite/       MCP server 与工作流
 ├── internal/zlib/       核心库（搜索、下载、会话、域名）
-└── bin/zlib-lite        macOS arm64 预编译二进制
+└── bin/                 构建输出目录（make 生成，不提交）
 ```
 
-**不包含**：登录态、已下载的图书、git 历史、任何个人账号信息。整个文件夹可以直接压缩发给别人。
+**不包含**：预编译二进制、登录态、已下载的图书、任何个人账号信息。整个文件夹可以直接压缩发给别人，对方执行一次 `make` 即可。
